@@ -54,6 +54,24 @@
           ];
         };
 
+        # LED dimmers (jrhahn/pico_pi_dimmer v3/v4): one light each, announced
+        # by MQTT discovery, commanded on smarthome/<NODE_ID>/set, updated over
+        # smarthome/<NODE_ID>/ota. Their own user, not the sensor fleet's, so
+        # neither holds the other's password. Same secret recipe:
+        #   umask 077
+        #   printf '%s' 'your-chosen-password' \
+        #     > /var/lib/secrets/mosquitto-dimmer-password
+        users.dimmer = {
+          passwordFile = "/var/lib/secrets/mosquitto-dimmer-password";
+          # ponytail: smarthome/# is the whole fleet's subtree, not just the
+          # dimmers'; mosquitto ACLs cannot match a topic prefix like
+          # smarthome/pflanzenlicht-*. List the node ids if that ever matters.
+          acl = [
+            "readwrite smarthome/#" # state, set, status, ota
+            "readwrite homeassistant/light/#" # discovery: lights only
+          ];
+        };
+
         # Home Assistant connects as a full client (subscribe to everything it
         # is configured for). Create its secret the same way.
         users.homeassistant = {
