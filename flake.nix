@@ -47,6 +47,7 @@
           ./modules/home-assistant.nix
           ./modules/immich.nix
           ./modules/maintenance.nix
+          ./modules/miniflux.nix
           ./modules/mosquitto.nix
           ./modules/paperless.nix
           ./modules/print-server.nix

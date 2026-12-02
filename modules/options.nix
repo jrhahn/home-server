@@ -57,6 +57,10 @@ in
       type = types.str;
       default = "paperless.home.arpa";
     };
+    minifluxDomain = mkOption {
+      type = types.str;
+      default = "rss.home.arpa";
+    };
     trmnlDomain = mkOption {
       type = types.str;
       default = "trmnl.home.arpa";
@@ -78,6 +82,7 @@ in
         cfg.photosDomain
       ]
       ++ lib.optional cfg.paperless.enable cfg.paperlessDomain
+      ++ lib.optional cfg.miniflux.enable cfg.minifluxDomain
       ++ lib.optional cfg.trmnl.enable cfg.trmnlDomain
       ++ lib.optional cfg.smarthomeTimeseries.enable cfg.timeseriesDomain
       ++ lib.optional cfg.firmwareServer.enable cfg.firmwareServer.domain;
@@ -155,6 +160,26 @@ in
           Each PATH is bind-mounted from <mountPoint>/<basename PATH>, so
           /srv/immich-originals lives at <mountPoint>/immich-originals on the
           external disk. Databases are deliberately left off this list.
+        '';
+      };
+    };
+
+    miniflux = {
+      enable = mkOption {
+        type = types.bool;
+        default = false;
+        description = ''
+          Enable Miniflux (RSS reader) with a local PostgreSQL database and no
+          files under /srv. Requires admin credentials at
+          adminCredentialsFile.
+        '';
+      };
+      adminCredentialsFile = mkOption {
+        type = types.str;
+        default = "/var/lib/secrets/miniflux-admin";
+        description = ''
+          Environment file with ADMIN_USERNAME= and ADMIN_PASSWORD= lines for
+          the initial Miniflux admin. Kept on the server, not in the Nix store.
         '';
       };
     };

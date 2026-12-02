@@ -253,3 +253,4 @@ Service guides:
 - [Immich getting started](docs/immich-getting-started.md)
 - [Forgejo getting started](docs/forgejo-getting-started.md)
 - [Paperless-ngx getting started](docs/paperless-getting-started.md)
+- [Miniflux getting started](docs/miniflux-getting-started.md)

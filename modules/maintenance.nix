@@ -118,7 +118,7 @@ in
 lib.mkMerge [
   {
     systemd.services.dump-family-service-databases = {
-      description = "Dump Seafile, Immich, and (when enabled) Paperless and Terminus databases";
+      description = "Dump Seafile, Immich, and (when enabled) Paperless, Miniflux and Terminus databases";
       startAt = "03:15";
       serviceConfig = {
         Type = "oneshot";
@@ -153,6 +153,12 @@ lib.mkMerge [
         ${lib.optionalString server.paperless.enable ''
           ${pkgs.util-linux}/bin/runuser -u paperless -- \
             ${config.services.postgresql.package}/bin/pg_dump paperless > "$out/paperless.sql"
+        ''}
+        ${lib.optionalString server.miniflux.enable ''
+          # Miniflux runs as a DynamicUser, so there is no `miniflux` account to
+          # runuser into; the database superuser can read it instead.
+          ${pkgs.util-linux}/bin/runuser -u postgres -- \
+            ${config.services.postgresql.package}/bin/pg_dump miniflux > "$out/miniflux.sql"
         ''}
               ${pkgs.findutils}/bin/find /srv/backups/database-dumps -mindepth 1 -maxdepth 1 -type d -mtime +14 -exec ${pkgs.coreutils}/bin/rm -rf {} +
       '';

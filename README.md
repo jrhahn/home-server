@@ -15,6 +15,7 @@ This setup uses NixOS services and a small Podman-based Seafile stack for:
 - Home Assistant
 - Immich
 - Paperless-ngx (opt-in)
+- Miniflux RSS reader (opt-in)
 - Terminus / TRMNL e-paper server (opt-in)
 - Mosquitto MQTT broker and an NTP time server for the LAN sensor fleet
 - Sensor fleet extras (opt-in): OTA firmware server and QuestDB time-series archive
@@ -69,6 +70,7 @@ Default local hostnames:
 - Home Assistant: `http://ha.home.arpa`
 - Immich: `http://photos.home.arpa`
 - Paperless-ngx (opt-in, `server.paperless.enable`): `http://paperless.home.arpa`
+- Miniflux (opt-in, `server.miniflux.enable`): `http://rss.home.arpa`
 - Terminus / TRMNL (opt-in, `server.trmnl.enable`): `http://trmnl.home.arpa`
 - Sensor history dashboard (opt-in, `server.smarthomeTimeseries.enable`): `http://iot.home.arpa`
 - Sensor firmware images (opt-in, `server.firmwareServer.enable`): `http://fw.home.arpa/fw/`
@@ -101,6 +103,7 @@ Getting started:
 - [Forgejo guide](docs/forgejo-getting-started.md)
 - [GitHub Actions runner](docs/github-runner.md)
 - [Paperless-ngx guide](docs/paperless-getting-started.md)
+- [Miniflux guide](docs/miniflux-getting-started.md)
 - [TRMNL / Terminus guide](docs/trmnl-getting-started.md)
 - [Upgrade runbook](docs/upgrade-runbook.md)
 - [Tailscale DNS cutover](docs/tailscale-dns-cutover.md) (one-time migration for older tailnets)
@@ -167,6 +170,7 @@ Local Borg backups are configured in [modules/maintenance.nix](modules/maintenan
   (Seafile's Redis AOF and logs, Forgejo's job queue). Opt-in services ride
   along when enabled:
   - Paperless: PostgreSQL dump plus `/srv/paperless` (minus logs).
+  - Miniflux: PostgreSQL dump only (it keeps no files).
   - Terminus: PostgreSQL dump plus `/srv/trmnl` (minus the live database
     directory).
   - Sensor archive: the QuestDB data directory, copied under a checkpoint
