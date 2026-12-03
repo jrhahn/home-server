@@ -17,21 +17,23 @@ let
   act2404 = "ghcr.io/catthehacker/ubuntu:act-24.04@sha256:62d572b92f9f32d3427b6d220ad1f9dca9c7b6ffad37d295425037dbff78abaf";
   act2204 = "ghcr.io/catthehacker/ubuntu:act-22.04@sha256:f5f5c29208c4fd541704fe7b8df33d3bf620ce4ac46f36853b7abeb0159705c4";
   runner =
+    instance:
     {
-      name,
       labels,
       extraOptions ? [ ],
     }:
     {
       enable = true;
-      inherit name labels;
+      settings.runner.labels = labels;
       # The runner hands this URL to jobs as GITHUB_SERVER_URL (checkout, API),
       # so it must be reachable from inside the job containers; localhost is
-      # the container itself there. Changing it needs a re-registration: the
-      # module only re-registers on new labels or token, so remove
-      # /var/lib/gitea-runner/<instance>/.runner and restart the runner.
-      url = "${protocol}://${server.gitDomain}";
-      tokenFile = actions.tokenFile;
+      # the container itself there.
+      settings.server.connections.default = {
+        url = "${protocol}://${server.gitDomain}";
+        # Swapped for the file's content before start (systemd.services below).
+        uuid = "@UUID@";
+      };
+      secrets.server.connections.default.token_url = "${actions.secretsDir}/${instance}/token";
       # Two jobs at a time. With 4 GB for forgejo-jobs.slice, two (Rust release
       # build + Flutter tests, ~2 GB each) got OOM-killed together; the slice
       # now holds three full 3 GB jobs (16 GB host since 2026-10), so a device
@@ -124,14 +126,12 @@ in
     };
   };
 
-  # Local Actions runner. The NixOS module is Podman-aware: it points
-  # DOCKER_HOST at /run/podman/podman.sock and joins the `podman` group, so
-  # jobs run in containers via the already-enabled Podman backend.
-  services.gitea-actions-runner = lib.mkIf actions.enable {
-    package = pkgs.forgejo-runner;
+  # Local Actions runner. The NixOS module joins the `podman` group for
+  # `docker://` labels, so jobs run in containers via the already-enabled
+  # Podman backend; DOCKER_HOST is set below.
+  services.forgejo-runner = lib.mkIf actions.enable {
     instances = {
-      default = runner {
-        name = config.networking.hostName;
+      default = runner "default" {
         # catthehacker's act images carry what GitHub-hosted runners have (jq,
         # sudo, build-essential, python, …), so GitHub-style workflows run
         # without installing their basics first; node:20-bookworm lacked e.g.
@@ -145,8 +145,7 @@ in
     }
     // lib.mapAttrs (
       label: _:
-      runner {
-        name = "${config.networking.hostName}-${label}";
+      runner label {
         labels = [ "${label}:docker://${act2404}" ];
         # The udev symlink below: podman splits --device at ":", which the
         # by-id path of a USB serial port contains.
@@ -156,20 +155,41 @@ in
   };
 
   # After a reboot on 2026-11-01 the runner started before Forgejo answered:
-  # three 502s in 8 s. With the module's defaults (restart after 100 ms, the
-  # start limit of 5 in 10 s) a slower Forgejo start would leave it failed for
+  # three 502s in 8 s. With the module's defaults (restart after 10 s, the
+  # start limit of 5 in 10 s) a slower Forgejo start could leave it failed for
   # good: no deploys, no weekly workflows, and nothing says so. Start after
   # Forgejo, wait 15 s between tries, and never give up (ai-trainer-ops#338).
+  #
+  # The module takes the token from a file but wants the UUID in the Nix
+  # config. Both identify this server's runners, so the UUID comes from
+  # <secretsDir>/<instance>/uuid as well, swapped into a copy of the
+  # config the way the NixOS test of the module does it.
   systemd.services = lib.mkIf actions.enable (
     lib.mapAttrs' (
-      name: _:
-      lib.nameValuePair "gitea-runner-${utils.escapeSystemdPath name}" {
-        after = [ "forgejo.service" ];
+      name: instance:
+      lib.nameValuePair "forgejo-runner-${utils.escapeSystemdPath name}" {
+        after = [
+          "forgejo.service"
+          "podman.socket"
+        ];
         wants = [ "forgejo.service" ];
+        requires = [ "podman.socket" ];
         startLimitIntervalSec = 0;
-        serviceConfig.RestartSec = lib.mkForce "15s";
+        # The old gitea-actions-runner module set this; forgejo-runner would
+        # look for /var/run/docker.sock, which Podman does not provide here.
+        environment.DOCKER_HOST = "unix:///run/podman/podman.sock";
+        preStart = ''
+          install -m 0600 ${instance.configFile} config.yaml
+          ${lib.getExe pkgs.replace-secret} @UUID@ "$CREDENTIALS_DIRECTORY/uuid" config.yaml
+          chmod 0400 config.yaml
+        '';
+        serviceConfig = {
+          ExecStart = lib.mkForce "${lib.getExe config.services.forgejo-runner.package} daemon --config config.yaml";
+          LoadCredential = [ "uuid:${actions.secretsDir}/${name}/uuid" ];
+          RestartSec = lib.mkForce "15s";
+        };
       }
-    ) config.services.gitea-actions-runner.instances
+    ) config.services.forgejo-runner.instances
   );
 
   # A name without ":" for each board of deviceRunners.

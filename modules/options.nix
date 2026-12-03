@@ -5,6 +5,14 @@ let
   cfg = config.server;
 in
 {
+  imports = [
+    (lib.mkRemovedOptionModule [ "server" "forgejo" "actions" "tokenFile" ] ''
+      forgejo-runner no longer registers with a registration token. Each runner
+      now connects with a UUID and token under server.forgejo.actions.secretsDir;
+      see scripts/create-forgejo-runner-credentials.sh.
+    '')
+  ];
+
   options.server = {
     isReferenceInstance = mkOption {
       type = types.bool;
@@ -481,17 +489,18 @@ in
         type = types.bool;
         default = false;
         description = ''
-          Enable Forgejo Actions and run a local act_runner that executes jobs
-          in containers via Podman. Requires a runner registration token at
-          tokenFile (see scripts/create-forgejo-runner-token.sh).
+          Enable Forgejo Actions and run a local forgejo-runner that executes
+          jobs in containers via Podman. Requires each runner's credentials
+          under secretsDir (see scripts/create-forgejo-runner-credentials.sh).
         '';
       };
-      tokenFile = mkOption {
+      secretsDir = mkOption {
         type = types.str;
-        default = "/var/lib/secrets/forgejo-runner-token";
+        default = "/var/lib/secrets/forgejo-runner";
         description = ''
-          systemd EnvironmentFile for the runner; must contain a single line
-          `TOKEN=<registration token>`. Kept on the server, not in the Nix store.
+          One directory per runner instance (`default` and each label of
+          deviceRunners) holding the files `uuid` and `token` that the runner
+          connects to Forgejo with. Kept on the server, not in the Nix store.
         '';
       };
       deviceRunners = mkOption {

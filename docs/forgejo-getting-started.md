@@ -51,23 +51,18 @@ It is **off by default**. To enable it:
    server.forgejo.actions.enable = true;
    ```
 
-2. Apply the config so Forgejo exposes Actions and the runner service exists:
+2. Write the runner's credentials (a UUID and a token under
+   `/var/lib/secrets/forgejo-runner/default/`). The script registers a new
+   global runner in Forgejo with a shared secret, so Forgejo must be running:
+
+   ```bash
+   <home-server-checkout>/scripts/create-forgejo-runner-credentials.sh
+   ```
+
+3. Apply the config so Forgejo exposes Actions and the runner starts:
 
    ```bash
    sudo nixos-rebuild switch --flake <your-private-config>#family-server
-   ```
-
-3. Generate a runner registration token and write it to the file the runner
-   expects (`/var/lib/secrets/forgejo-runner-token`):
-
-   ```bash
-   <home-server-checkout>/scripts/create-forgejo-runner-token.sh
-   ```
-
-4. Restart the runner so it registers (or rebuild again):
-
-   ```bash
-   sudo systemctl restart gitea-runner-default.service
    ```
 
 The runner advertises `ubuntu-latest`, `ubuntu-24.04` and `ubuntu-22.04`,
@@ -79,11 +74,29 @@ outbound internet for those steps.
 Check the runner registered:
 
 ```bash
-systemctl status gitea-runner-default.service
-journalctl -u gitea-runner-default.service --since '10 min ago'
+systemctl status forgejo-runner-default.service
+journalctl -u forgejo-runner-default.service --since '10 min ago'
 ```
 
-Rerun the token script only to rotate the token, then restart the runner.
+The script leaves existing credentials alone. To replace a runner's, delete
+its directory under `/var/lib/secrets/forgejo-runner/`, rerun the script and
+restart the runner; then remove the old runner in Forgejo's admin settings.
+
+#### Coming from NixOS 26.05 or older
+
+Up to 26.05 the runner ran under `services.gitea-actions-runner`, registered
+itself with a token from `/var/lib/secrets/forgejo-runner-token` and kept its
+UUID and token in `/var/lib/gitea-runner/<instance>/.runner`. Run the
+credentials script **before** switching to 26.11, with every instance
+(`default` plus each label of `deviceRunners`):
+
+```bash
+<home-server-checkout>/scripts/create-forgejo-runner-credentials.sh default esp32c3-bench
+```
+
+It copies UUID and token from each `.runner` file, so Forgejo keeps seeing the
+same runners. Once the new `forgejo-runner-*` services run, the old token file
+and `/var/lib/private/gitea-runner` can go.
 
 #### Boards for hardware tests
 
@@ -96,8 +109,9 @@ server.forgejo.actions.deviceRunners.esp32c3-bench = "AC:27:6E:7E:5F:7C";
 
 The value is the USB serial number of the board's serial port (`udevadm info
 /dev/ttyACM0 | grep ID_SERIAL_SHORT`). Jobs with `runs-on: esp32c3-bench` run
-on `gitea-runner-esp32c3\x2dbench.service` and find the board at
-`/dev/ttyACM0`. Its token is the same file as the default runner's. While the
+on `forgejo-runner-esp32c3\x2dbench.service` and find the board at
+`/dev/ttyACM0`. It needs credentials of its own: run the credentials script
+with its label (`create-forgejo-runner-credentials.sh esp32c3-bench`). While the
 board is unplugged, these jobs fail to start their container; other jobs are
 not affected.
 

@@ -1,9 +1,8 @@
 { pkgs, pkgsUnstable, ... }:
 
 let
-  cvTexLive = pkgs.texlive.combine {
-    inherit (pkgs.texlive)
-      scheme-small
+  cvTexLive = pkgs.texliveSmall.withPackages (
+    ps: with ps; [
       moderncv
       fontawesome5
       enumitem
@@ -13,8 +12,8 @@ let
       sourcesanspro
       fontaxes
       mweights
-      ;
-  };
+    ]
+  );
 
   # graphifyy isn't in nixpkgs and pulls ~28 tree-sitter grammar wheels that
   # aren't packaged either, so we expose its `graphify` CLI through a uv-managed

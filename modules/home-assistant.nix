@@ -11,6 +11,11 @@
     enable = true;
     configDir = "/srv/home-assistant";
     config = {
+      # Since 2026.8 Home Assistant keeps the HTTP settings in its own store
+      # (Settings -> System -> Network). It takes these over on the first start
+      # and ignores them afterwards, with a repair notice that they are still
+      # here. They stay for that first start: without them a fresh install
+      # answers every request through nginx with 400.
       http = {
         use_x_forwarded_for = true;
         trusted_proxies = [
@@ -51,7 +56,6 @@
     ];
 
     configWritable = true;
-    openFirewall = false;
 
     extraComponents = [
       "backup"

@@ -7,12 +7,12 @@
 {
   services.adguardhome = {
     enable = true;
-    host = "127.0.0.1";
-    port = 3000;
     openFirewall = false;
     mutableSettings = false;
 
     settings = {
+      http.address = "127.0.0.1:3000";
+
       dns = {
         bind_hosts = [
           "127.0.0.1"
@@ -49,7 +49,7 @@
     forceSSL = server.enablePublicTls;
 
     locations."/" = {
-      proxyPass = "http://${config.services.adguardhome.host}:${toString config.services.adguardhome.port}";
+      proxyPass = "http://${config.services.adguardhome.settings.http.address}";
       recommendedProxySettings = true;
     };
   };
