@@ -116,7 +116,13 @@
       recommendedProxySettings = true;
       extraConfig = ''
         client_max_body_size 0;
-        proxy_read_timeout 310s;
+        # Stream uploads straight to Seafile instead of spooling them to
+        # disk first, and give it time to index a large file before it
+        # answers: a multi-GB upload-api request only gets its response
+        # once Seafile has chunked the whole file.
+        proxy_request_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
         proxy_set_header Connection "";
         proxy_http_version 1.1;
       '';
