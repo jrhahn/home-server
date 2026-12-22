@@ -4,6 +4,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # claude-code only: unstable trails master by days. It is a fetched, unfree
+    # binary that is never in the cache, so master costs no extra build time.
+    # Lock it to a commit at least 3 days old, not to master's head:
+    #   nix flake lock --override-input nixpkgs-master github:NixOS/nixpkgs/<rev>
+    nixpkgs-master.url = "github:NixOS/nixpkgs/master";
   };
 
   outputs =
@@ -11,13 +16,14 @@
       self,
       nixpkgs,
       nixpkgs-unstable,
+      nixpkgs-master,
       ...
     }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       # Instantiated with allowUnfree because some packages pulled from
-      # unstable (e.g. claude-code) have unfree licenses. The NixOS
+      # unstable or master (e.g. claude-code) have unfree licenses. The NixOS
       # `nixpkgs.config` option does not apply here, since this package set is
       # created outside the NixOS module evaluation.
       pkgsUnstable = import nixpkgs-unstable {
@@ -33,6 +39,11 @@
         imports = [
           {
             _module.args.pkgsUnstable = pkgsUnstable;
+            _module.args.claudeCode =
+              (import nixpkgs-master {
+                inherit system;
+                config.allowUnfree = true;
+              }).claude-code;
           }
           ./modules/options.nix
           ./modules/system.nix

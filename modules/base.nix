@@ -1,4 +1,9 @@
-{ pkgs, pkgsUnstable, ... }:
+{
+  pkgs,
+  pkgsUnstable,
+  claudeCode,
+  ...
+}:
 
 let
   cvTexLive = pkgs.texliveSmall.withPackages (
@@ -172,7 +177,7 @@ in
     cmake
     gcc
     stdenv.cc.cc.lib
-    pkgsUnstable.claude-code
+    claudeCode
     cvTexLive
     dua
     duf

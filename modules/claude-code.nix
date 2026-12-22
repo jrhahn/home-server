@@ -1,6 +1,6 @@
 # Claude Code's configuration layer — the hooks, the theme and settings.json.
 #
-# The binary itself comes from pkgsUnstable.claude-code in base.nix; this is
+# The binary itself comes from nixpkgs-master via base.nix; this is
 # everything else under the admin user's ~/.claude, carried over from the
 # laptop config repo the same way p10k.zsh is (see modules/system.nix).
 #
